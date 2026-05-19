@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>궁정 달무티 오프라인</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --gold: #d7b56d;
+        --paper: #fff1bf;
+        --ink: #24170d;
+        --panel: rgba(24, 16, 13, 0.84);
+        --line: rgba(236, 205, 135, 0.34);
+        --text: #fff7df;
+        --muted: #ccb98b;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        color: var(--text);
+        background: #120f0d url("assets/court-background.png") center / cover fixed;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background: linear-gradient(90deg, rgba(9, 7, 6, 0.9), rgba(38, 20, 13, 0.5), rgba(9, 7, 6, 0.9));
+        pointer-events: none;
+      }
+      button, input, select { font: inherit; }
+      button {
+        min-height: 42px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 0 16px;
+        cursor: pointer;
+        color: #21160d;
+        font-weight: 850;
+        background: linear-gradient(#f7dc91, #b98535);
+      }
+      button:disabled { opacity: 0.48; cursor: not-allowed; filter: grayscale(0.7); }
+      input, select {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 11px 12px;
+        color: var(--ink);
+        background: rgba(255, 247, 223, 0.94);
+      }
+      .wrap { position: relative; z-index: 1; max-width: 1420px; margin: 0 auto; padding: 22px; }
+      header { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 16px; }
+      h1 { margin: 0; font-size: clamp(2rem, 5vw, 4.5rem); line-height: 0.95; }
+      .sub { color: var(--muted); margin: 6px 0 0; }
+      .badge { border: 1px solid var(--line); border-radius: 999px; padding: 10px 14px; background: rgba(20, 13, 10, 0.68); color: #f2d993; }
+      .setup, .panel, .status, .handbox {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        backdrop-filter: blur(9px);
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+      }
+      .setup { padding: 18px; display: grid; gap: 14px; }
+      .setup-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: end; }
+      label { display: grid; gap: 6px; color: var(--muted); }
+      .game { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; }
+      .side { display: grid; align-content: start; gap: 12px; }
+      .panel { padding: 14px; }
+      .title { color: #f2d993; font-weight: 850; margin-bottom: 10px; }
+      .players, .log { display: grid; gap: 8px; }
+      .player { display: grid; grid-template-columns: 42px 1fr auto; gap: 9px; align-items: center; border: 1px solid rgba(215,181,109,.22); border-radius: 8px; padding: 8px; background: rgba(255,247,223,.06); }
+      .player.turn { border-color: var(--gold); background: rgba(215,181,109,.15); }
+      .seal { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); color: #f9e4a2; font-weight: 900; background: radial-gradient(circle, #76202a, #291411); }
+      small, .log { color: var(--muted); }
+      .table { display: grid; gap: 12px; }
+      .status { padding: 14px; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+      .actions { display: flex; flex-wrap: wrap; gap: 9px; }
+      .felt { min-height: 250px; border: 1px solid rgba(215,181,109,.2); border-radius: 8px; padding: 16px; background: radial-gradient(circle, rgba(31,75,61,.74), rgba(21,12,9,.68)); }
+      .current { color: var(--muted); margin-bottom: 14px; }
+      .played { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 10px; min-height: 170px; }
+      .played-set { min-width: 128px; text-align: center; border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: rgba(20,13,10,.62); }
+      .handbox { padding: 14px; }
+      .hand-title { display: flex; justify-content: space-between; gap: 10px; color: #f2d993; font-weight: 850; margin-bottom: 8px; }
+      .hand { display: flex; gap: 8px; overflow-x: auto; min-height: 170px; padding: 18px 2px 12px; }
+      .card {
+        flex: 0 0 102px;
+        width: 102px;
+        height: 154px;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        border: 1px solid rgba(255,236,176,.7);
+        border-radius: 8px;
+        padding: 7px;
+        color: var(--ink);
+        background:
+          linear-gradient(145deg, rgba(255,246,207,.97), rgba(222,192,109,.92) 50%, rgba(123,29,38,.96)),
+          url("assets/card-back.png") center / cover;
+        box-shadow: 0 10px 18px rgba(0,0,0,.28);
+      }
+      .card.selected { transform: translateY(-14px); outline: 3px solid #f9e8a8; }
+      .card-head { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+      .rank { font-size: 1.28rem; font-weight: 950; line-height: 1; }
+      .mini-crest { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; color: #fff7df; background: rgba(95,23,32,.9); font-size: .7rem; font-weight: 900; }
+      .portrait {
+        margin: 5px 0;
+        border: 1px solid rgba(73,35,20,.35);
+        border-radius: 7px;
+        background-image: url("assets/rank-portraits.png");
+        background-size: 400% 400%;
+        background-position: var(--portrait-x) var(--portrait-y);
+        box-shadow: inset 0 0 0 1px rgba(255,244,201,.36);
+        min-height: 82px;
+      }
+      .name { font-size: .7rem; line-height: 1.08; font-weight: 900; min-height: 2.1em; display: grid; place-items: center; color: #2a160b; }
+      .notice { color: var(--muted); border: 1px solid rgba(215,181,109,.24); border-radius: 8px; padding: 10px; background: rgba(95,23,32,.34); margin-bottom: 8px; }
+      .hidden { display: none !important; }
+      @media (max-width: 920px) {
+        .wrap { padding: 14px; }
+        header, .status { align-items: stretch; flex-direction: column; }
+        .setup-grid, .game { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header>
+        <div>
+          <h1>궁정 달무티</h1>
+          <p class="sub">HTML 파일만 열어서 하는 오프라인/AI 판</p>
+        </div>
+        <div class="badge">서버 필요 없음</div>
+      </header>
+
+      <section class="setup" id="setup">
+        <div class="setup-grid">
+          <label>플레이어 수
+            <select id="humanCount">
+              <option value="1">1명 + AI</option>
+              <option value="2">2명 + AI</option>
+              <option value="3">3명 + AI</option>
+              <option value="4">4명</option>
+            </select>
+          </label>
+          <label>전체 좌석 수
+            <select id="totalCount">
+              <option value="4">4석</option>
+              <option value="5">5석</option>
+              <option value="6" selected>6석</option>
+              <option value="7">7석</option>
+              <option value="8">8석</option>
+            </select>
+          </label>
+          <label>이름
+            <input id="name1" value="나" />
+          </label>
+          <button id="startGame">게임 시작</button>
+        </div>
+      </section>
+
+      <section class="game hidden" id="game">
+        <aside class="side">
+          <div class="panel">
+            <div class="title">좌석과 계급</div>
+            <div class="players" id="players"></div>
+          </div>
+          <div class="panel">
+            <div class="title">진행 기록</div>
+            <div class="log" id="log"></div>
+          </div>
+        </aside>
+        <section class="table">
+          <div class="status">
+            <div>
+              <small id="phase">대기 중</small>
+              <div id="turn">시작 전</div>
+            </div>
+            <div class="actions">
+              <button id="nextHuman">다음 사람 보기</button>
+              <button id="newHand">새 판</button>
+            </div>
+          </div>
+          <div class="felt">
+            <div class="current" id="current">아직 낸 카드가 없습니다</div>
+            <div class="played" id="played"></div>
+          </div>
+          <div class="handbox">
+            <div class="notice hidden" id="notice"></div>
+            <div class="hand-title">
+              <span id="handTitle">손패</span>
+              <span>같은 장수 · 더 낮은 숫자</span>
+            </div>
+            <div class="hand" id="hand"></div>
+            <div class="actions">
+              <button id="revolution">혁명</button>
+              <button id="tax">세금 바치기</button>
+              <button id="play">선택 카드 내기</button>
+              <button id="pass">패스</button>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script>
+      const $ = (s) => document.querySelector(s);
+      const rankNames = {1:"달무티",2:"대주교",3:"시종장",4:"귀족",5:"수도원장",6:"기사",7:"재단사",8:"석공",9:"요리사",10:"목동",11:"석공 보좌",12:"농민",13:"어릿광대"};
+      const state = { players: [], phase: "setup", turn: 0, leader: 0, current: null, passes: [], trick: [], log: [], handNo: 0, selected: new Set(), viewer: 0, taxes: [] };
+
+      $("#startGame").onclick = setupGame;
+      $("#newHand").onclick = startHand;
+      $("#nextHuman").onclick = () => { nextHumanView(); render(); };
+      $("#play").onclick = playSelected;
+      $("#pass").onclick = pass;
+      $("#tax").onclick = payTax;
+      $("#revolution").onclick = revolution;
+
+      function setupGame() {
+        const humans = Number($("#humanCount").value);
+        const total = Math.max(Number($("#totalCount").value), humans);
+        state.players = [];
+        for (let i = 0; i < total; i++) {
+          state.players.push({ name: i < humans ? (i === 0 ? $("#name1").value || "나" : `플레이어 ${i + 1}`) : `궁정 AI ${i - humans + 1}`, bot: i >= humans, hand: [], out: 0 });
+        }
+        $("#setup").classList.add("hidden");
+        $("#game").classList.remove("hidden");
+        state.viewer = 0;
+        startHand();
+      }
+
+      function startHand() {
+        state.handNo++;
+        state.players.forEach((p) => { p.hand = []; p.out = 0; });
+        if (state.handNo === 1) shuffle(state.players);
+        state.players.forEach((p, i) => p.title = titleFor(i));
+        const deck = shuffle(makeDeck());
+        deck.forEach((c, i) => state.players[i % state.players.length].hand.push(c));
+        state.players.forEach((p) => sortHand(p.hand));
+        state.turn = 0; state.leader = 0; state.current = null; state.passes = []; state.trick = []; state.selected.clear();
+        state.taxes = buildTaxes();
+        state.phase = state.taxes.length ? "tax" : "play";
+        state.log.unshift(`${state.handNo}번째 판 시작. ${state.players[0].name} 이(가) 달무티입니다.`);
+        const rev = state.players.find((p) => countJesters(p.hand) === 2);
+        if (rev) state.log.unshift(`${rev.name} 은(는) 혁명을 선언할 수 있습니다.`);
+        syncViewer();
+        render();
+        aiLoop();
+      }
+
+      function buildTaxes() {
+        if (state.handNo === 1 || state.players.length < 4) return [];
+        const last = state.players.length - 1;
+        const taxes = [{ from: last, to: 0, count: 2 }];
+        if (state.players.length > 4) taxes.push({ from: last - 1, to: 1, count: 1 });
+        return taxes;
+      }
+
+      function payTax() {
+        const tax = state.taxes.find((t) => t.from === state.viewer);
+        if (!tax) return;
+        const from = state.players[tax.from], to = state.players[tax.to];
+        const cards = take(from.hand, [...state.selected]);
+        const required = bestTax([...from.hand, ...cards], tax.count).map(c => c.id).sort().join(",");
+        const given = cards.map(c => c.id).sort().join(",");
+        if (cards.length !== tax.count || cards.some(c => c.rank === 13) || required !== given) {
+          from.hand.push(...cards); sortHand(from.hand); state.log.unshift("세금은 어릿광대를 제외한 가장 좋은 카드여야 합니다."); render(); return;
+        }
+        const returns = [...to.hand].sort((a,b)=>b.rank-a.rank).slice(0,tax.count);
+        to.hand = to.hand.filter(c => !returns.includes(c));
+        from.hand.push(...returns); to.hand.push(...cards); sortHand(from.hand); sortHand(to.hand);
+        state.taxes = state.taxes.filter(t => t !== tax);
+        state.selected.clear();
+        state.log.unshift(`${from.name} 이(가) ${to.name} 에게 세금을 바쳤습니다.`);
+        if (!state.taxes.length) state.phase = "play";
+        syncViewer();
+        render(); aiLoop();
+      }
+
+      function revolution() {
+        const p = state.players[state.viewer];
+        if (state.phase !== "tax" || countJesters(p.hand) !== 2) return;
+        const greaterPeon = state.players.length - 1;
+        state.taxes = [];
+        if (state.viewer === greaterPeon) {
+          state.players.reverse();
+          state.players.forEach((x, i) => x.title = titleFor(i));
+          state.turn = 0; state.viewer = state.players.findIndex(x => x === p);
+          state.log.unshift(`${p.name} 의 대혁명! 계급이 뒤집혔습니다.`);
+        } else {
+          state.log.unshift(`${p.name} 의 혁명! 이번 판은 세금이 없습니다.`);
+        }
+        state.phase = "play"; syncViewer(); render(); aiLoop();
+      }
+
+      function playSelected() {
+        if (state.phase !== "play" || state.viewer !== state.turn) return;
+        const p = state.players[state.turn];
+        const cards = take(p.hand, [...state.selected]);
+        const rank = comboRank(cards);
+        if (!rank || (state.current && (cards.length !== state.current.count || rank >= state.current.rank))) {
+          p.hand.push(...cards); sortHand(p.hand); render(); return;
+        }
+        state.current = { player: state.turn, rank, count: cards.length };
+        state.trick.push({ player: state.turn, rank, count: cards.length });
+        state.passes = []; state.selected.clear();
+        if (!p.hand.length) { p.out = state.players.filter(x => x.out).length + 1; state.log.unshift(`${p.name} 이(가) ${p.out}등으로 손을 털었습니다.`); }
+        else state.log.unshift(`${p.name}: ${cards.length}장 ${label(rank)}.`);
+        advance(); endCheck(); syncViewer(); render(); aiLoop();
+      }
+
+      function pass() {
+        if (state.phase !== "play" || state.viewer !== state.turn || !state.current) return;
+        if (!state.passes.includes(state.turn)) state.passes.push(state.turn);
+        state.log.unshift(`${state.players[state.turn].name} 패스.`);
+        const active = state.players.filter(p => !p.out).length;
+        if (state.passes.length >= active - 1) {
+          const winner = state.current.player;
+          state.current = null; state.passes = []; state.trick = [];
+          state.turn = state.players[winner].out ? nextActive(winner) : winner;
+          state.log.unshift("장이 정리되었습니다. 새 라운드입니다.");
+        } else advance();
+        endCheck(); syncViewer(); render(); aiLoop();
+      }
+
+      function aiLoop() {
+        setTimeout(() => {
+          if (state.phase === "tax") {
+            const tax = state.taxes.find(t => state.players[t.from].bot);
+            if (tax) {
+              state.viewer = tax.from;
+              state.selected = new Set(bestTax(state.players[tax.from].hand, tax.count).map(c => c.id));
+              payTax();
+            }
+            return;
+          }
+          const p = state.players[state.turn];
+          if (!p || !p.bot || state.phase !== "play") return;
+          const play = chooseBot(p.hand);
+          state.viewer = state.turn;
+          state.selected = new Set(play.map(c => c.id));
+          play.length ? playSelected() : pass();
+        }, 500);
+      }
+
+      function chooseBot(hand) {
+        const combos = groups(hand).filter(g => !state.current || (g.cards.length === state.current.count && g.rank < state.current.rank));
+        if (!state.current) combos.sort((a,b)=>b.cards.length-a.cards.length || b.rank-a.rank);
+        else combos.sort((a,b)=>b.rank-a.rank || a.cards.length-b.cards.length);
+        return combos[0]?.cards || [];
+      }
+
+      function render() {
+        const viewer = state.players[state.viewer] || state.players[0];
+        $("#phase").textContent = state.phase === "tax" ? "세금 / 혁명" : state.phase === "play" ? `${state.handNo}번째 판 진행 중` : "대기";
+        $("#turn").textContent = state.players[state.turn] ? `${state.players[state.turn].name} 차례` : "차례 없음";
+        $("#players").innerHTML = state.players.map((p,i)=>`<div class="player ${i===state.turn?"turn":""}"><div class="seal">${p.title[0]}</div><div><strong>${p.name}</strong><br><small>${p.title}${p.bot?" · AI":""}</small></div><div>${p.out?`${p.out}등`:`${p.hand.length}장`}</div></div>`).join("");
+        $("#log").innerHTML = state.log.slice(0,12).map(x=>`<div>${x}</div>`).join("");
+        $("#current").textContent = state.current ? `${state.players[state.current.player].name} 이(가) ${state.current.count}장 ${label(state.current.rank)}로 장악 중` : "새 라운드입니다. 같은 숫자 묶음으로 시작하세요.";
+        $("#played").innerHTML = state.trick.slice(-4).map(t=>`<div class="played-set"><strong>${label(t.rank)}</strong><div>${t.count}장</div><small>${state.players[t.player].name}</small></div>`).join("");
+        $("#handTitle").textContent = `${viewer.name}의 손패`;
+        $("#hand").innerHTML = viewer.hand.map(cardHtml).join("");
+        document.querySelectorAll(".card").forEach(btn => btn.onclick = () => { state.selected.has(btn.dataset.id) ? state.selected.delete(btn.dataset.id) : state.selected.add(btn.dataset.id); render(); });
+        const tax = state.taxes.find(t => t.from === state.viewer);
+        $("#notice").classList.toggle("hidden", !tax);
+        $("#notice").textContent = tax ? `${state.players[tax.to].name} 에게 세금 ${tax.count}장을 바쳐야 합니다.` : "";
+        $("#tax").disabled = !tax;
+        $("#revolution").disabled = state.phase !== "tax" || countJesters(viewer.hand) !== 2;
+        const legal = selectionLegal(viewer.hand);
+        $("#play").disabled = state.phase !== "play" || state.viewer !== state.turn || !legal;
+        $("#pass").disabled = state.phase !== "play" || state.viewer !== state.turn || !state.current;
+        $("#nextHuman").disabled = state.players.filter(p=>!p.bot).length < 2;
+      }
+
+      function cardHtml(c) {
+        const idx = c.rank === 13 ? 12 : c.rank - 1;
+        const x = (idx % 4) * 33.3333;
+        const y = Math.floor(idx / 4) * 33.3333;
+        return `<button class="card ${state.selected.has(c.id)?"selected":""}" data-id="${c.id}">
+          <div class="card-head"><div class="rank">${c.rank===13?"J":c.rank}</div><div class="mini-crest">${c.rank<=3?"♛":c.rank===13?"!":"◆"}</div></div>
+          <div class="portrait" style="--portrait-x:${x}%;--portrait-y:${y}%"></div>
+          <div class="name">${rankNames[c.rank]}</div>
+        </button>`;
+      }
+      function selectionLegal(hand) { const cards = hand.filter(c => state.selected.has(c.id)); const r = comboRank(cards); return Boolean(r && (!state.current || (cards.length === state.current.count && r < state.current.rank))); }
+      function makeDeck(){ const d=[]; for(let r=1;r<=12;r++) for(let i=1;i<=r;i++) d.push({id:`${r}-${i}-${Math.random()}`,rank:r}); d.push({id:"j1"+Math.random(),rank:13},{id:"j2"+Math.random(),rank:13}); return d; }
+      function comboRank(cards){ if(!cards.length) return null; const n=[...new Set(cards.filter(c=>c.rank!==13).map(c=>c.rank))]; if(n.length>1) return null; if(!n.length) return cards.length===1?13:null; return n[0]; }
+      function groups(hand){ const jokers=hand.filter(c=>c.rank===13), map=new Map(), out=[]; hand.filter(c=>c.rank!==13).forEach(c=>(map.get(c.rank)||map.set(c.rank,[]).get(c.rank)).push(c)); for(const [rank,cards] of map){ for(let count=1;count<=cards.length+jokers.length;count++) out.push({rank,cards:[...cards.slice(0,Math.min(count,cards.length)),...jokers.slice(0,Math.max(0,count-cards.length))]}); } jokers.forEach(j=>out.push({rank:13,cards:[j]})); return out; }
+      function take(hand, ids){ const out=[]; ids.forEach(id=>{ const i=hand.findIndex(c=>c.id===id); if(i>=0) out.push(hand.splice(i,1)[0]); }); return out; }
+      function bestTax(hand,count){ return hand.filter(c=>c.rank!==13).sort((a,b)=>a.rank-b.rank).slice(0,count); }
+      function countJesters(hand){ return hand.filter(c=>c.rank===13).length; }
+      function sortHand(hand){ hand.sort((a,b)=>a.rank-b.rank); }
+      function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+      function titleFor(i){ const last=state.players.length-1; if(i===0)return"달무티"; if(i===1)return"총리대신"; if(i===last-1)return"소작농"; if(i===last)return"농노"; return"상인"; }
+      function label(r){ return `${r===13?"J":r} ${rankNames[r]}`; }
+      function advance(){ state.turn = nextActive(state.turn); }
+      function nextActive(from){ for(let s=1;s<=state.players.length;s++){ const i=(from+s)%state.players.length; if(!state.players[i].out) return i; } return from; }
+      function endCheck(){ const active=state.players.filter(p=>!p.out); if(active.length<=1 && state.phase==="play"){ if(active[0]) active[0].out=state.players.length; state.players.sort((a,b)=>a.out-b.out); state.players.forEach((p,i)=>p.title=titleFor(i)); state.phase="done"; state.log.unshift("판 종료. 새 판을 누르면 계급 순서대로 다시 시작합니다."); } }
+      function nextHumanView(){ const humans=state.players.map((p,i)=>p.bot?null:i).filter(i=>i!==null); const pos=humans.indexOf(state.viewer); state.viewer=humans[(pos+1)%humans.length]; state.selected.clear(); }
+      function syncViewer(){
+        state.selected.clear();
+        if (state.phase === "tax") {
+          const humanTax = state.taxes.find(t => !state.players[t.from].bot);
+          if (humanTax) { state.viewer = humanTax.from; return; }
+        }
+        if (state.phase === "play" && state.players[state.turn] && !state.players[state.turn].bot) {
+          state.viewer = state.turn;
+          return;
+        }
+        if (!state.players[state.viewer] || state.players[state.viewer].bot) {
+          const firstHuman = state.players.findIndex(p => !p.bot);
+          if (firstHuman >= 0) state.viewer = firstHuman;
+        }
+      }
+    </script>
+  </body>
+</html>
